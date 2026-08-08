@@ -7,6 +7,8 @@
 bool Manager::create(const std::string &name, const std::string &path,
                      const std::vector<std::string> &args={})
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   if (m_processes.find(name) != m_processes.end())
   {
     std::cerr << "Process : " << name << " already exists\n";
@@ -24,6 +26,8 @@ bool Manager::create(const std::string &name, const std::string &path,
 
 bool Manager::stop(const std::string &name)
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   auto it = m_processes.find(name);
   
   if (it == m_processes.end())
@@ -42,6 +46,8 @@ bool Manager::stop(const std::string &name)
 
 bool Manager::sendInput(const std::string &name, const std::string &data)
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -55,6 +61,8 @@ bool Manager::sendInput(const std::string &name, const std::string &data)
 
 std::optional<std::string> Manager::getOutput(const std::string &name)
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -68,6 +76,8 @@ std::optional<std::string> Manager::getOutput(const std::string &name)
 
 void Manager::stopAll()
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   for (auto &it : m_processes)
   {
     if (it.second->getStatus() == Process::State::Running)
@@ -80,6 +90,8 @@ void Manager::stopAll()
 
 std::vector<std::string> Manager::listAll()
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   std::vector<std::string> names;
   for (const auto &it : m_processes)
   {
@@ -90,6 +102,8 @@ std::vector<std::string> Manager::listAll()
 
 std::string Manager::status(const std::string &name)
 {
+  std::lock_guard<std::mutex> lock(mut);
+
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -111,6 +125,7 @@ std::string Manager::status(const std::string &name)
 
 bool Manager::remove(const std::string &name)
 {
+  std::lock_guard<std::mutex> lock(mut);
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
