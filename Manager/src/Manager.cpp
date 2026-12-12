@@ -4,38 +4,33 @@
 #include <optional>
 #include <string>
 #include <vector>
-bool Manager::create(const std::string &name, const std::string &path,
-                     const std::vector<std::string> &args={})
+std::expected<void, CreateError> Manager::create(const std::string &name, const std::string &path,
+                                                 const std::vector<std::string> &args = {})
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   if (m_processes.find(name) != m_processes.end())
   {
-    std::cerr << "Process : " << name << " already exists\n";
-    return false;
+    return std::unexpected{CreateError::AlreadyExists};
   }
   auto process = std::make_unique<Process>();
   process->spawn(path, args);
   if (process->getStatus() != Process::State::Running)
   {
-    return false;
+    return std::unexpected{CreateError::SpawnFailed};
   }
   m_processes[name] = std::move(process);
-  return true; // Placeholder return value
+  return {}; // Placeholder return value
 }
 
 bool Manager::stop(const std::string &name)
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   auto it = m_processes.find(name);
-  
+
   if (it == m_processes.end())
   {
     std::cerr << "Process : " << name << " not found\n";
     return false;
   }
-  if(it->second->getStatus() != Process::State::Running)
+  if (it->second->getStatus() != Process::State::Running)
   {
     return false;
   }
@@ -46,8 +41,6 @@ bool Manager::stop(const std::string &name)
 
 bool Manager::sendInput(const std::string &name, const std::string &data)
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -61,8 +54,6 @@ bool Manager::sendInput(const std::string &name, const std::string &data)
 
 std::optional<std::string> Manager::getOutput(const std::string &name)
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -76,8 +67,6 @@ std::optional<std::string> Manager::getOutput(const std::string &name)
 
 void Manager::stopAll()
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   for (auto &it : m_processes)
   {
     if (it.second->getStatus() == Process::State::Running)
@@ -90,8 +79,6 @@ void Manager::stopAll()
 
 std::vector<std::string> Manager::listAll()
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   std::vector<std::string> names;
   for (const auto &it : m_processes)
   {
@@ -102,8 +89,6 @@ std::vector<std::string> Manager::listAll()
 
 std::string Manager::status(const std::string &name)
 {
-  std::lock_guard<std::mutex> lock(mut);
-
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -125,7 +110,6 @@ std::string Manager::status(const std::string &name)
 
 bool Manager::remove(const std::string &name)
 {
-  std::lock_guard<std::mutex> lock(mut);
   auto it = m_processes.find(name);
   if (it == m_processes.end())
   {
@@ -134,7 +118,7 @@ bool Manager::remove(const std::string &name)
   }
   if (it->second->getStatus() == Process::State::Running)
   {
-    std::cerr << "Process : " << name << " is still running. Stop it first.\n";
+    std::cerr << "Process : " << name << " is still running. Stop it before removing.\n";
     return false;
   }
   m_processes.erase(it);
